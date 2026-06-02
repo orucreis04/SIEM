@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SentinelLite SIEM</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #090f1a;
+        color: #e7edf6;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          linear-gradient(180deg, rgba(14, 24, 42, 0.98), rgba(9, 15, 26, 1) 340px),
+          #090f1a;
+      }
+      header {
+        border-bottom: 1px solid rgba(120, 144, 180, 0.22);
+        padding: 24px clamp(16px, 4vw, 44px) 18px;
+      }
+      main {
+        padding: 22px clamp(16px, 4vw, 44px) 36px;
+      }
+      h1, h2, p {
+        margin: 0;
+        letter-spacing: 0;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      h2 {
+        color: #f8fbff;
+        font-size: 16px;
+        margin-bottom: 14px;
+      }
+      a {
+        color: #67e8f9;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #a7f3d0;
+        text-decoration: underline;
+      }
+      .subtitle {
+        color: #9fb0c8;
+        font-size: 14px;
+        margin-top: 7px;
+      }
+      .topbar {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+      }
+      .status-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .status-pill {
+        align-items: center;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 999px;
+        color: #cbd5e1;
+        display: inline-flex;
+        font-size: 12px;
+        gap: 8px;
+        padding: 7px 11px;
+      }
+      .status-dot {
+        background: #22c55e;
+        border-radius: 999px;
+        box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+        display: inline-block;
+        height: 8px;
+        width: 8px;
+      }
+      .metrics {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        margin-bottom: 18px;
+      }
+      .metric, .panel {
+        background: rgba(15, 23, 42, 0.82);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 8px;
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+      }
+      .metric {
+        min-height: 112px;
+        padding: 16px;
+        position: relative;
+      }
+      .metric::before {
+        background: #38bdf8;
+        border-radius: 999px;
+        content: "";
+        height: 4px;
+        left: 16px;
+        position: absolute;
+        right: 16px;
+        top: 0;
+      }
+      .metric.alert::before {
+        background: #ef4444;
+      }
+      .metric.open::before {
+        background: #f59e0b;
+      }
+      .metric.risk::before {
+        background: #a78bfa;
+      }
+      .label {
+        color: #94a3b8;
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .value {
+        color: #f8fafc;
+        display: block;
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1;
+        margin-top: 14px;
+      }
+      .hint {
+        color: #64748b;
+        display: block;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      .layout {
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+      }
+      .panel {
+        overflow: hidden;
+        padding: 16px;
+      }
+      .table-wrap {
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+      table {
+        border-collapse: collapse;
+        table-layout: fixed;
+        width: 100%;
+      }
+      th, td {
+        border-bottom: 1px solid rgba(148, 163, 184, 0.13);
+        max-width: 0;
+        overflow: hidden;
+        padding: 11px 8px;
+        text-align: left;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+        white-space: nowrap;
+      }
+      th {
+        color: #8ea1bc;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+      }
+      td {
+        color: #dbe7f6;
+        font-size: 13px;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      .muted {
+        color: #94a3b8;
+      }
+      .risk-score {
+        color: #f8fafc;
+        font-weight: 800;
+      }
+      .truncate {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .col-title, .col-type {
+        width: auto;
+      }
+      .col-severity {
+        width: 90px;
+      }
+      .col-status {
+        width: 90px;
+      }
+      .col-risk {
+        width: 60px;
+      }
+      .col-source-ip {
+        width: 120px;
+      }
+      .col-created {
+        width: 120px;
+      }
+      .badge {
+        border-radius: 999px;
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        min-width: 64px;
+        padding: 5px 9px;
+        text-align: center;
+        text-transform: uppercase;
+      }
+      .severity-critical {
+        background: rgba(239, 68, 68, 0.18);
+        border: 1px solid rgba(248, 113, 113, 0.46);
+        color: #fecaca;
+      }
+      .severity-high {
+        background: rgba(249, 115, 22, 0.18);
+        border: 1px solid rgba(251, 146, 60, 0.48);
+        color: #fed7aa;
+      }
+      .severity-medium {
+        background: rgba(245, 158, 11, 0.18);
+        border: 1px solid rgba(251, 191, 36, 0.48);
+        color: #fde68a;
+      }
+      .severity-low {
+        background: rgba(34, 197, 94, 0.16);
+        border: 1px solid rgba(74, 222, 128, 0.42);
+        color: #bbf7d0;
+      }
+      .type-list {
+        display: grid;
+        gap: 10px;
+      }
+      .type-item {
+        align-items: center;
+        background: rgba(30, 41, 59, 0.64);
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 8px;
+        display: grid;
+        gap: 12px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 11px 12px;
+      }
+      .type-name {
+        color: #dbeafe;
+        font-size: 13px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+      }
+      .type-count {
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(56, 189, 248, 0.28);
+        border-radius: 999px;
+        color: #bae6fd;
+        font-size: 12px;
+        font-weight: 800;
+        min-width: 42px;
+        padding: 5px 8px;
+        text-align: center;
+      }
+      @media (max-width: 920px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 560px) {
+        h1 {
+          font-size: 24px;
+        }
+        .value {
+          font-size: 28px;
+        }
+        th, td {
+          font-size: 12px;
+          padding: 9px 6px;
+        }
+        .badge {
+          font-size: 10px;
+          min-width: 54px;
+          padding: 4px 6px;
+        }
+        .col-severity, .col-status {
+          width: 76px;
+        }
+        .col-risk {
+          width: 48px;
+        }
+        .col-source-ip, .col-created {
+          width: 96px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="topbar">
+        <div>
+          <h1>SentinelLite SIEM</h1>
+          <p class="subtitle">Security Operations Dashboard</p>
+        </div>
+      </div>
+      <div class="status-row" aria-label="System status">
+        <span class="status-pill"><span class="status-dot"></span>API Status: Online</span>
+        <span class="status-pill"><span class="status-dot"></span>Database: Ready</span>
+        <span class="status-pill">Mode: Development</span>
+      </div>
+    </header>
+    <main>
+      <section class="metrics" aria-label="Summary metrics">
+        <div class="metric">
+          <span class="label">Total Events</span>
+          <span class="value">{{ summary.total_events }}</span>
+          <span class="hint">Normalized security records</span>
+        </div>
+        <div class="metric alert">
+          <span class="label">Total Alerts</span>
+          <span class="value">{{ summary.total_alerts }}</span>
+          <span class="hint">Generated from high risk activity</span>
+        </div>
+        <div class="metric open">
+          <span class="label">Open Alerts</span>
+          <span class="value">{{ summary.open_alerts }}</span>
+          <span class="hint">Requires analyst review</span>
+        </div>
+        <div class="metric risk">
+          <span class="label">High Risk Events</span>
+          <span class="value">{{ summary.high_risk_events }}</span>
+          <span class="hint">Risk score 70 or above</span>
+        </div>
+      </section>
+
+      <section class="layout">
+        <div class="stack">
+          <div class="panel">
+            <h2>Recent Alerts</h2>
+            <div class="table-wrap">
+              <table class="alerts-table">
+                <colgroup>
+                  <col class="col-title" />
+                  <col class="col-severity" />
+                  <col class="col-status" />
+                  <col class="col-risk" />
+                </colgroup>
+                <thead>
+                  <tr><th>Title</th><th>Severity</th><th>Status</th><th>Risk</th></tr>
+                </thead>
+                <tbody>
+                  {% for alert in summary.recent_alerts %}
+                  <tr>
+                    <td><span class="truncate" title="{{ alert.title }}">{{ alert.title }}</span></td>
+                    <td><span class="badge severity-{{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+                    <td class="muted"><span class="truncate" title="{{ alert.status }}">{{ alert.status }}</span></td>
+                    <td class="risk-score">{{ alert.risk_score }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="4" class="muted">No records</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Recent Security Events</h2>
+            <div class="table-wrap">
+              <table class="events-table">
+                <colgroup>
+                  <col class="col-type" />
+                  <col class="col-severity" />
+                  <col class="col-source-ip" />
+                  <col class="col-risk" />
+                  <col class="col-created" />
+                </colgroup>
+                <thead>
+                  <tr><th>Type</th><th>Severity</th><th>Source IP</th><th>Risk</th><th>Created</th></tr>
+                </thead>
+                <tbody>
+                  {% for event in summary.recent_events %}
+                  <tr>
+                    <td><span class="truncate" title="{{ event.event_type }}">{{ event.event_type }}</span></td>
+                    <td><span class="badge severity-{{ event.severity|lower }}">{{ event.severity }}</span></td>
+                    <td>
+                      {% if event.src_ip %}
+                      <a class="truncate" href="/api/investigation/ip/{{ event.src_ip }}" title="{{ event.src_ip }}">{{ event.src_ip }}</a>
+                      {% else %}
+                      <span class="muted">unknown</span>
+                      {% endif %}
+                    </td>
+                    <td class="risk-score">{{ event.risk_score }}</td>
+                    <td class="muted"><span class="truncate" title="{{ event.created_at }}">{{ event.created_at }}</span></td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="5" class="muted">No records</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="panel">
+            <h2>Top Source IPs</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>IP Address</th><th>Events</th><th>Max Risk</th></tr></thead>
+                <tbody>
+                  {% for item in summary.top_source_ips %}
+                  <tr>
+                    <td><a href="/api/investigation/ip/{{ item.ip }}">{{ item.ip }}</a></td>
+                    <td>{{ item.count }}</td>
+                    <td class="risk-score">{{ item.max_risk }}</td>
+                  </tr>
+                  {% else %}
+                  <tr><td colspan="3" class="muted">No records</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Event Types</h2>
+            <div class="type-list">
+              {% for event_type, count in summary.events_by_type.items() %}
+              <div class="type-item">
+                <span class="type-name">{{ event_type }}</span>
+                <span class="type-count">{{ count }}</span>
+              </div>
+              {% else %}
+              <span class="muted">No records</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
